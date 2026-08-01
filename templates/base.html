@@ -17,12 +17,19 @@
                 <div class="navbar-nav">
                     <a class="nav-link text-white" href="/catalogo/categorias/">Categorias</a>
                     <a class="nav-link text-white" href="/ventas/">Ventas</a>
+                    <a class="nav-link text-white" href="/inventario/proveedores/">Proveedores</a>
+                    <a class="nav-link text-white" href="/inventario/movimientos/">Movimientos</a>
                 </div>
             </div>
         </div>
     </nav>
 
     <div class="container mt-4">
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
         {% block content %}{% endblock %}
     </div>
 

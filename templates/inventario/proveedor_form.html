@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h1 class="h3 mb-4">{% if proveedor %}Editar Proveedor{% else %}Nuevo Proveedor{% endif %}</h1>
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-bold">RUC</label>
+                <input type="text" name="ruc" value="{{ proveedor.ruc|default:'' }}" class="form-control" maxlength="11" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Nombre</label>
+                <input type="text" name="nombre" value="{{ proveedor.nombre|default:'' }}" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Telefono</label>
+                <input type="text" name="telefono" value="{{ proveedor.telefono|default:'' }}" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Email</label>
+                <input type="email" name="email" value="{{ proveedor.email|default:'' }}" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Direccion</label>
+                <input type="text" name="direccion" value="{{ proveedor.direccion|default:'' }}" class="form-control">
+            </div>
+            <div class="form-check mb-3">
+                <input type="checkbox" name="activo" id="activo" class="form-check-input" {% if proveedor.activo or not proveedor %}checked{% endif %}>
+                <label class="form-check-label" for="activo">Proveedor activo</label>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success">Guardar</button>
+                <a href="{% url 'proveedor_list' %}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
