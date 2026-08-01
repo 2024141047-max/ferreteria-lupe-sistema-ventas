@@ -1,0 +1,5 @@
+Django==5.1
+djangorestframework==3.17.1
+pillow==12.1.1
+pytest==9.1.1
+pytest-django==4.12.0

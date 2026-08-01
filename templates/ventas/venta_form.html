@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h1 class="h3 mb-4">Nueva Venta</h1>
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-bold">Cliente</label>
+                <select name="cliente" class="form-select" required>
+                    <option value="">-- Seleccionar cliente --</option>
+                    {% for c in clientes %}
+                    <option value="{{ c.pk }}">{{ c.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Producto</label>
+                <select name="producto" class="form-select" required>
+                    <option value="">-- Seleccionar producto --</option>
+                    {% for p in productos %}
+                    <option value="{{ p.pk }}">{{ p.nombre }} (S/ {{ p.precio }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Cantidad</label>
+                <input type="number" name="cantidad" value="1" min="1" class="form-control" required>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success">Registrar Venta</button>
+                <a href="{% url 'venta_list' %}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
