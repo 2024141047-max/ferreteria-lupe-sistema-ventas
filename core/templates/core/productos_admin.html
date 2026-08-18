@@ -1,26 +1,9 @@
 {% extends 'core/base.html' %}
-{% block title %}Gestión de productos{% endblock %}
+{% block title %}Productos | Ferretería Lupe{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3>Productos</h3>
-    <a href="{% url 'crear_producto' %}" class="btn btn-dark"><i class="bi bi-plus-lg"></i> Nuevo producto</a>
-</div>
-<table class="table bg-white shadow-sm">
-    <thead><tr><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Activo</th><th></th></tr></thead>
-    <tbody>
-        {% for producto in productos %}
-        <tr>
-            <td>{{ producto.nombre }}</td>
-            <td>{{ producto.categoria }}</td>
-            <td>S/ {{ producto.precio }}</td>
-            <td>{{ producto.stock }}</td>
-            <td>{% if producto.activo %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
-            <td>
-                <a href="{% url 'editar_producto' producto.id %}" class="btn btn-sm btn-outline-dark">Editar</a>
-                <a href="{% url 'eliminar_producto' producto.id %}" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar este producto?')">Eliminar</a>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="page-heading"><div><span class="eyebrow"><i class="bi bi-box-seam"></i> Inventario comercial</span><h2 class="page-title mt-1">Productos</h2><p class="page-subtitle">Gestiona catálogo, precios, imágenes y stock.</p></div><a href="{% url 'crear_producto' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Nuevo producto</a></div>
+<div class="filter-bar"><div class="input-group"><span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span><input class="form-control" data-live-search="#productsTableBody" placeholder="Buscar producto o categoría..."></div></div>
+<div class="card table-card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle"><thead class="table-dark"><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead><tbody id="productsTableBody">
+{% for producto in productos %}<tr data-search-item data-search-text="{{ producto.nombre }} {{ producto.categoria.nombre|default:'' }}"><td><div class="d-flex align-items-center gap-2">{% if producto.imagen %}<img src="{{ producto.imagen.url }}" alt="" width="52" height="52" style="object-fit:contain;background:#fff;border:1px solid var(--lupe-border);border-radius:.6rem;">{% endif %}<strong>{{ producto.nombre }}</strong></div></td><td>{{ producto.categoria|default:'-' }}</td><td class="fw-bold text-primary">S/ {{ producto.precio }}</td><td>{% if producto.stock == 0 %}<span class="badge bg-danger">Sin stock</span>{% elif producto.stock <= 5 %}<span class="badge bg-warning text-dark">{{ producto.stock }} · bajo</span>{% else %}<span class="badge bg-success-subtle text-success border">{{ producto.stock }}</span>{% endif %}</td><td>{% if producto.activo %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td><td class="text-end text-nowrap"><a href="{% url 'editar_producto' producto.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Editar</a><form method="post" action="{% url 'cambiar_estado_producto' producto.id %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" data-confirm="¿Cambiar el estado de {{ producto.nombre }}?">{% if producto.activo %}<i class="bi bi-pause-circle me-1"></i>Inactivar{% else %}<i class="bi bi-play-circle me-1"></i>Activar{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No hay productos.</td></tr>{% endfor %}
+</tbody></table></div></div>
 {% endblock %}

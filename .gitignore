@@ -14,7 +14,12 @@ env/
 local_settings.py
 db.sqlite3
 db.sqlite3-3
-media/
+media/*
+!media/productos/
+!media/productos/*.png
+!media/productos/*.jpg
+!media/productos/*.jpeg
+!media/productos/*.webp
 
 # Variables de entorno / secretos
 .env
@@ -24,3 +29,5 @@ media/
 .idea/
 .DS_Store
 Thumbs.db
+
+db_backup_antes_sprint3.sqlite3

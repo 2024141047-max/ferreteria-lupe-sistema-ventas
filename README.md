@@ -1,74 +1,97 @@
-# Ferretería Lupe - Sistema de Ventas (Django)
+# Ferretería Lupe — Sistema de Ventas (Django)
 
-Sistema web de ventas para la Ferretería Lupe, con catálogo, carrito de compras,
-gestión de pedidos, roles de usuario y reportes con gráficos.
+Proyecto académico de Programación Web II adaptado a una ferretería. Integra catálogo, pedidos web, Punto de Venta (POS), ventas, pagos, inventario, usuarios por roles, reportes y exportación CSV.
 
-## Roles del sistema
-- **Cliente**: navega el catálogo, arma su carrito y confirma pedidos.
-- **Vendedor**: gestiona productos, categorías y actualiza el estado de los pedidos.
-- **Administrador**: todo lo anterior + acceso a Reportes (ventas por día, top productos, pedidos por estado) + módulo de Inventario (proveedores, órdenes de compra y movimientos de stock).
+## Restricciones del curso cumplidas
+- Proyecto propio de **Ferretería Lupe**, no una copia del SGA.
+- **Solo Function-Based Views (FBVs)**.
+- **Sin Django Forms** y sin Django REST Framework.
+- JavaScript vanilla para la lógica del front-end; no usa React, Vue ni Angular.
+- `CustomUser(AbstractUser)` con campo `rol` y `ROL_CHOICES`.
+- `@login_required` en las vistas privadas; login y registro son los puntos públicos de entrada.
+- Filtro por rol para Administrador, Vendedor y Cliente.
+- Usuarios creados con `create_user()` / `create_superuser()`.
+- Productos, proveedores, usuarios, pedidos y órdenes cambian de **estado**; las acciones de la web no borran permanentemente el historial.
 
-## Instalación
+## Roles
+- **Cliente**: catálogo, carrito y sus propios pedidos.
+- **Vendedor**: panel operativo, caja/POS, pedidos, ventas, productos y categorías.
+- **Administrador**: todo lo anterior + usuarios, reportes, proveedores, órdenes de compra y movimientos de inventario.
 
-```bash
-python3 -m venv venv
-source venv/bin/activate        # En Windows: venv\Scripts\activate
-pip install django
-python3 manage.py migrate
-python3 manage.py cargar_datos_demo   # crea usuarios y productos de ferretería de prueba
-python3 manage.py runserver
+## Instalación en Windows
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py cargar_datos_demo
+python manage.py runserver
 ```
 
-Abre http://127.0.0.1:8000/
+Abrir: `http://127.0.0.1:8000/`
 
-Datos demo incluidos: 4 categorías (Herramientas manuales, Electricidad, Pinturas y acabados, Materiales de construcción) y 15 productos típicos de ferretería.
+## Usuarios demo
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| admin | admin1234 | Administrador |
+| vendedor1 | vendedor1234 | Vendedor |
+| cliente1 | cliente1234 | Cliente |
 
-## Usuarios de prueba (creados por cargar_datos_demo)
-| Usuario     | Contraseña    | Rol            |
-|-------------|---------------|----------------|
-| admin       | admin1234     | Administrador  |
-| vendedor1   | vendedor1234  | Vendedor       |
-| cliente1    | cliente1234   | Cliente        |
+## Funcionalidades principales
+1. Registro, login y logout con FBVs y `request.POST`.
+2. `CustomUser` con roles `ADMIN`, `VENDEDOR` y `CLIENTE`.
+3. Catálogo responsive con imágenes, búsqueda y ordenamiento con JavaScript.
+4. Carrito por sesión y pedidos web.
+5. Caja / Punto de Venta (POS) con carrito dinámico, total y vuelto en tiempo real.
+6. Métodos de pago: efectivo, tarjeta, Yape, Plin y transferencia.
+7. `Venta` + `DetalleVenta` con procesamiento transaccional.
+8. `OneToOneField` entre `Venta` y `Pedido`: cada pedido puede generar como máximo una venta.
+9. Descuento automático de stock y trazabilidad con `MovimientoInventario`.
+10. Historial de ventas y comprobante imprimible.
+11. Gestión de usuarios desde la web usando `create_user()`.
+12. Productos y categorías procesados con `request.POST` directo.
+13. Proveedores, órdenes de compra y recepción de mercadería.
+14. Entradas, salidas y ajustes de inventario.
+15. Dashboard con ventas del día/mes, pedidos pendientes y stock bajo.
+16. Reportes por fechas y método de pago, gráficos y exportación CSV.
+17. HTML5 semántico, Bootstrap 5, CSS3 y JavaScript vanilla.
+18. Inactivación/reactivación en lugar de eliminación permanente desde la interfaz.
 
-También puedes entrar a `/admin/` con el usuario `admin` (panel administrativo de Django).
+## Flujo de venta
 
-## Estructura del proyecto
+### Pedido web
+`Cliente → Carrito → Pedido pendiente → Vendedor cobra → Venta → Descuento de stock → Comprobante`
+
+### Venta en mostrador
+`Vendedor → Caja/POS → Productos → Pago → Venta → Descuento de stock → Comprobante`
+
+## Estructura relevante
+```text
+core/
+├── models.py                   # CustomUser, catálogo, pedidos, ventas e inventario
+├── decorators.py               # filtro reutilizable por rol
+├── views.py                    # únicamente FBVs
+├── migrations/
+│   └── 0001_initial.py         # incluye CustomUser desde la migración inicial
+├── static/core/
+│   ├── css/estilos.css
+│   └── js/app.js
+└── templates/core/
+    ├── dashboard.html
+    ├── punto_venta.html
+    ├── ventas.html
+    ├── usuarios.html
+    └── ...
 ```
-tiendaweb/
-├── tiendaweb/          # Configuración del proyecto (settings, urls)
-├── core/               # App principal
-│   ├── models.py       # Perfil, Categoria, Producto, Pedido, DetallePedido, Proveedor, OrdenCompra, DetalleOrdenCompra, MovimientoInventario
-│   ├── views.py        # Lógica de catálogo, carrito, pedidos, panel, reportes e inventario
-│   ├── forms.py        # Formularios de registro, producto y categoría
-│   ├── signals.py      # Crea automáticamente un Perfil al registrar un usuario
-│   ├── admin.py        # Registro de modelos en el admin de Django
-│   ├── urls.py
-│   └── templates/core/ # Plantillas HTML (Bootstrap 5 + Chart.js)
-└── manage.py
-```
 
-## Funcionalidades implementadas
-1. Registro e inicio de sesión de usuarios.
-2. Catálogo de productos filtrable por categoría.
-3. Carrito de compras (basado en sesión).
-4. Confirmación de pedido (descuenta stock automáticamente).
-5. Historial de pedidos por cliente.
-6. Panel de gestión de pedidos (cambiar estado: pendiente → en proceso → completado/cancelado).
-7. CRUD de productos y categorías (Vendedor/Admin).
-8. Reportes con gráficos (Chart.js): ventas por día, top 5 productos, pedidos por estado.
-9. Control de acceso por rol usando decoradores (`login_required`, `user_passes_test`).
-10. Módulo de Inventario (solo Administrador):
-    - CRUD de proveedores.
-    - Órdenes de compra con detalle de productos, cantidades y precios.
-    - Recepción de orden de compra: actualiza el stock automáticamente y genera un movimiento de tipo Entrada por cada producto.
-    - Registro manual de movimientos de inventario (Entrada, Salida, Ajuste), con validación de stock disponible.
-    - Historial de movimientos filtrable por producto, con trazabilidad de usuario y stock resultante.
-
-## Notas para la sustentación
-- El modelo `Perfil` extiende el `User` de Django (OneToOne) para no modificar el modelo base.
-- Un `signal` (`post_save`) crea el `Perfil` automáticamente cuando se registra un usuario nuevo (rol Cliente por defecto).
-- El total de un pedido se calcula dinámicamente sumando `cantidad * precio_unitario` de sus detalles (no se guarda como campo fijo, evitando inconsistencias).
-- Las imágenes de productos se guardan en `/media/productos/`.
-- El módulo de Inventario está restringido exclusivamente al rol Administrador (proveedores, órdenes de compra y movimientos), ya que implica cambios directos sobre el stock y datos sensibles de la cadena de abastecimiento.
-- Los movimientos de inventario (`MovimientoInventario`) guardan el `stock_resultante` en cada registro, lo que permite auditar el histórico de stock de un producto en cualquier momento sin recalcularlo.
-- Al recibir una orden de compra, el sistema genera automáticamente un `MovimientoInventario` de tipo Entrada por cada línea de detalle, enlazado a la orden (`orden_compra`), evitando doble registro manual.
+## Conceptos del curso aplicados
+- HTML5 semántico y CSS3.
+- Bootstrap 5 responsive.
+- JavaScript para interacción del front-end.
+- Autenticación, sesiones y autorización por roles.
+- `OneToOneField`.
+- Migraciones Django.
+- ORM, filtros, agregaciones y reportes.
+- Exportación CSV.
+- Git/GitHub.

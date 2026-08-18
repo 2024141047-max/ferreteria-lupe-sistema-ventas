@@ -1,0 +1,51 @@
+{% extends 'core/base.html' %}
+{% block title %}Panel | Ferretería Lupe{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <span class="eyebrow"><i class="bi bi-speedometer2"></i> Resumen operativo</span>
+        <h2 class="page-title mt-1">Panel de control</h2>
+        <p class="page-subtitle">Ventas, pedidos e inventario en una sola vista.</p>
+    </div>
+    <div class="actions d-flex gap-2">
+        <a href="{% url 'punto_venta' %}" class="btn btn-primary"><i class="bi bi-cash-register me-1"></i> Nueva venta</a>
+        <a href="{% url 'panel_pedidos' %}" class="btn btn-outline-primary"><i class="bi bi-clipboard-check me-1"></i> Pedidos</a>
+    </div>
+</div>
+
+<section class="row g-3 mb-4" aria-label="Indicadores principales">
+    <div class="col-sm-6 col-xl-3"><article class="card metric-card orange shadow-sm h-100"><div class="card-body d-flex justify-content-between align-items-center"><div><div class="small opacity-75">Ventas de hoy</div><h3 class="fw-bold mb-0">S/ {{ ventas_hoy }}</h3><small>{{ ventas_hoy_count }} operaciones</small></div><span class="metric-icon"><i class="bi bi-cash-stack"></i></span></div></article></div>
+    <div class="col-sm-6 col-xl-3"><article class="card metric-card dark shadow-sm h-100"><div class="card-body d-flex justify-content-between align-items-center"><div><div class="small opacity-75">Ventas del mes</div><h3 class="fw-bold mb-0">S/ {{ ventas_mes }}</h3><small>Acumulado mensual</small></div><span class="metric-icon"><i class="bi bi-graph-up-arrow"></i></span></div></article></div>
+    <div class="col-sm-6 col-xl-3"><article class="card metric-card blue shadow-sm h-100"><div class="card-body d-flex justify-content-between align-items-center"><div><div class="small opacity-75">Pedidos pendientes</div><h3 class="fw-bold mb-0">{{ pedidos_pendientes }}</h3><small>Por atender</small></div><span class="metric-icon"><i class="bi bi-bag"></i></span></div></article></div>
+    <div class="col-sm-6 col-xl-3"><article class="card metric-card green shadow-sm h-100"><div class="card-body d-flex justify-content-between align-items-center"><div><div class="small opacity-75">Stock bajo</div><h3 class="fw-bold mb-0">{{ stock_bajo|length }}</h3><small>Productos ≤ 5</small></div><span class="metric-icon"><i class="bi bi-boxes"></i></span></div></article></div>
+</section>
+
+<section class="mb-4" aria-labelledby="accionesRapidas">
+    <h3 id="accionesRapidas" class="h5 fw-bold mb-3">Acciones rápidas</h3>
+    <div class="row g-3">
+        <div class="col-md-6 col-xl-3"><a class="quick-action" href="{% url 'punto_venta' %}"><span class="icon"><i class="bi bi-cash-register"></i></span><div><strong>Caja / POS</strong><div class="small text-muted">Registrar venta directa</div></div></a></div>
+        <div class="col-md-6 col-xl-3"><a class="quick-action" href="{% url 'ventas' %}"><span class="icon"><i class="bi bi-receipt-cutoff"></i></span><div><strong>Historial de ventas</strong><div class="small text-muted">Consultar comprobantes</div></div></a></div>
+        <div class="col-md-6 col-xl-3"><a class="quick-action" href="{% url 'productos_admin' %}"><span class="icon"><i class="bi bi-box-seam"></i></span><div><strong>Productos</strong><div class="small text-muted">Precios y stock</div></div></a></div>
+        {% if user.es_admin %}<div class="col-md-6 col-xl-3"><a class="quick-action" href="{% url 'reportes' %}"><span class="icon"><i class="bi bi-bar-chart-line"></i></span><div><strong>Reportes</strong><div class="small text-muted">Indicadores y CSV</div></div></a></div>{% endif %}
+    </div>
+</section>
+
+<div class="row g-4">
+    <section class="col-xl-7" aria-labelledby="ventasRecientes">
+        <div class="card table-card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center"><h3 id="ventasRecientes" class="h6 fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Ventas recientes</h3><a href="{% url 'ventas' %}" class="btn btn-sm btn-outline-primary">Ver todas</a></div>
+            <div class="table-responsive"><table class="table table-hover"><thead class="table-dark"><tr><th>#</th><th>Cliente</th><th>Método</th><th>Total</th><th>Fecha</th></tr></thead><tbody>
+            {% for venta in ventas_recientes %}<tr><td><a href="{% url 'detalle_venta' venta.id %}" class="fw-bold text-decoration-none">#{{ venta.id }}</a></td><td>{{ venta.cliente_nombre }}</td><td>{{ venta.get_metodo_pago_display }}</td><td class="fw-bold text-primary">S/ {{ venta.total }}</td><td>{{ venta.fecha|date:'d/m H:i' }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Aún no hay ventas registradas.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </div>
+    </section>
+    <section class="col-xl-5" aria-labelledby="stockBajo">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3"><h3 id="stockBajo" class="h6 fw-bold mb-0"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Alerta de stock</h3></div>
+            <div class="card-body">
+                {% for producto in stock_bajo %}<div class="low-stock d-flex justify-content-between align-items-center p-3 mb-2 bg-body-tertiary rounded"><div><strong>{{ producto.nombre }}</strong><div class="small text-muted">{{ producto.categoria }}</div></div><span class="badge {% if producto.stock == 0 %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ producto.stock }}</span></div>{% empty %}<div class="text-center text-muted py-4"><i class="bi bi-check2-circle fs-3 d-block text-success"></i>Stock saludable.</div>{% endfor %}
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

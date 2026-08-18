@@ -1,0 +1,49 @@
+{% extends 'core/base.html' %}
+{% block title %}Ventas | Ferretería Lupe{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <span class="eyebrow"><i class="bi bi-receipt-cutoff"></i> Caja</span>
+        <h2 class="page-title mt-1">Historial de ventas</h2>
+        <p class="page-subtitle">Consulta operaciones, pagos y comprobantes.</p>
+    </div>
+    <div class="actions d-flex gap-2">
+        <a href="{% url 'punto_venta' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Nueva venta</a>
+        <a href="{% url 'exportar_ventas_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i> CSV</a>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small fw-bold">Buscar</label><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="N° venta, cliente o vendedor"></div>
+        <div class="col-sm-6 col-md-2"><label class="form-label small fw-bold">Desde</label><input class="form-control" type="date" name="desde" value="{% if desde %}{{ desde|date:'Y-m-d' }}{% endif %}"></div>
+        <div class="col-sm-6 col-md-2"><label class="form-label small fw-bold">Hasta</label><input class="form-control" type="date" name="hasta" value="{% if hasta %}{{ hasta|date:'Y-m-d' }}{% endif %}"></div>
+        <div class="col-md-2"><label class="form-label small fw-bold">Método</label><select class="form-select" name="metodo"><option value="">Todos</option>{% for valor, etiqueta in metodos_pago %}<option value="{{ valor }}" {% if metodo == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
+        <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filtrar</button><a href="{% url 'ventas' %}" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a></div>
+    </div>
+</form>
+
+<div class="card shadow-sm mb-3 p-3 d-flex flex-row justify-content-between align-items-center"><span class="text-muted">Total del filtro</span><strong class="fs-4 text-primary">S/ {{ total_filtrado }}</strong></div>
+
+<div class="card table-card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark"><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th>Pago</th><th>Pedido</th><th>Total</th><th></th></tr></thead>
+            <tbody>
+            {% for venta in ventas %}
+            <tr data-search-item>
+                <td class="fw-bold">#{{ venta.id }}</td>
+                <td>{{ venta.fecha|date:'d/m/Y H:i' }}</td>
+                <td>{{ venta.cliente_nombre }}</td>
+                <td>{{ venta.vendedor.username|default:'-' }}</td>
+                <td><span class="badge bg-body-secondary text-body border">{{ venta.get_metodo_pago_display }}</span></td>
+                <td>{% if venta.pedido_id %}<span class="badge bg-info-subtle text-info-emphasis border">#{{ venta.pedido_id }}</span>{% else %}<span class="text-muted">Mostrador</span>{% endif %}</td>
+                <td class="fw-bold text-primary">S/ {{ venta.total }}</td>
+                <td class="text-end"><a href="{% url 'detalle_venta' venta.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i> Ver</a></td>
+            </tr>
+            {% empty %}<tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-receipt fs-2 d-block mb-2"></i>No hay ventas para los filtros seleccionados.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

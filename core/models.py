@@ -1,34 +1,34 @@
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser
 from django.db import models
-from django.contrib.auth.models import User
 from django.db.models import Sum, F
 
 
-class Perfil(models.Model):
-    """Extiende el User de Django para asignar un rol dentro del sistema."""
+class CustomUser(AbstractUser):
+    """Usuario del sistema con rol obligatorio, según las restricciones del Sprint 3."""
 
     ROL_ADMIN = 'ADMIN'
     ROL_VENDEDOR = 'VENDEDOR'
     ROL_CLIENTE = 'CLIENTE'
-    ROLES = [
+    ROL_CHOICES = [
         (ROL_ADMIN, 'Administrador'),
         (ROL_VENDEDOR, 'Vendedor'),
         (ROL_CLIENTE, 'Cliente'),
     ]
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='perfil')
-    rol = models.CharField(max_length=10, choices=ROLES, default=ROL_CLIENTE)
+    rol = models.CharField(max_length=10, choices=ROL_CHOICES, default=ROL_CLIENTE)
     telefono = models.CharField(max_length=20, blank=True)
 
     def __str__(self):
-        return f"{self.user.username} ({self.get_rol_display()})"
+        return f'{self.username} ({self.get_rol_display()})'
 
     @property
     def es_admin(self):
-        return self.rol == self.ROL_ADMIN
+        return self.is_superuser or self.rol == self.ROL_ADMIN
 
     @property
     def es_vendedor(self):
-        return self.rol in (self.ROL_ADMIN, self.ROL_VENDEDOR)
+        return self.es_admin or self.rol == self.ROL_VENDEDOR
 
 
 class Categoria(models.Model):
@@ -76,18 +76,22 @@ class Pedido(models.Model):
         (ESTADO_CANCELADO, 'Cancelado'),
     ]
 
-    cliente = models.ForeignKey(User, on_delete=models.CASCADE, related_name='pedidos')
+    cliente = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='pedidos')
     fecha = models.DateTimeField(auto_now_add=True)
     estado = models.CharField(max_length=12, choices=ESTADOS, default=ESTADO_PENDIENTE)
     atendido_por = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='pedidos_atendidos'
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='pedidos_atendidos',
     )
 
     class Meta:
         ordering = ['-fecha']
 
     def __str__(self):
-        return f"Pedido #{self.id} - {self.cliente.username}"
+        return f'Pedido #{self.id} - {self.cliente.username}'
 
     @property
     def total(self):
@@ -102,15 +106,12 @@ class DetallePedido(models.Model):
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
 
     def __str__(self):
-        return f"{self.cantidad} x {self.producto.nombre}"
+        return f'{self.cantidad} x {self.producto.nombre}'
 
     @property
     def subtotal(self):
         return self.cantidad * self.precio_unitario
 
-
-# ---------- Inventario: proveedores, órdenes de compra y movimientos ----------
-# Todo este módulo es de uso exclusivo del rol Administrador.
 
 class Proveedor(models.Model):
     nombre = models.CharField(max_length=150)
@@ -145,7 +146,11 @@ class OrdenCompra(models.Model):
     estado = models.CharField(max_length=10, choices=ESTADOS, default=ESTADO_PENDIENTE)
     notas = models.CharField(max_length=255, blank=True)
     creado_por = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='ordenes_compra_creadas'
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='ordenes_compra_creadas',
     )
 
     class Meta:
@@ -154,7 +159,7 @@ class OrdenCompra(models.Model):
         verbose_name_plural = 'Órdenes de compra'
 
     def __str__(self):
-        return f"OC #{self.id} - {self.proveedor.nombre}"
+        return f'OC #{self.id} - {self.proveedor.nombre}'
 
     @property
     def total(self):
@@ -169,7 +174,7 @@ class DetalleOrdenCompra(models.Model):
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
 
     def __str__(self):
-        return f"{self.cantidad} x {self.producto.nombre}"
+        return f'{self.cantidad} x {self.producto.nombre}'
 
     @property
     def subtotal(self):
@@ -186,14 +191,23 @@ class MovimientoInventario(models.Model):
         (TIPO_AJUSTE, 'Ajuste'),
     ]
 
-    producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name='movimientos')
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name='movimientos')
     tipo = models.CharField(max_length=10, choices=TIPOS)
     cantidad = models.IntegerField(help_text='Positivo para entradas/ajustes que suman, negativo para ajustes que restan.')
     motivo = models.CharField(max_length=255, blank=True)
     stock_resultante = models.PositiveIntegerField()
-    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='movimientos_registrados')
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='movimientos_registrados',
+    )
     orden_compra = models.ForeignKey(
-        OrdenCompra, on_delete=models.SET_NULL, null=True, blank=True, related_name='movimientos'
+        OrdenCompra,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='movimientos',
     )
     fecha = models.DateTimeField(auto_now_add=True)
 
@@ -203,4 +217,71 @@ class MovimientoInventario(models.Model):
         verbose_name_plural = 'Movimientos de inventario'
 
     def __str__(self):
-        return f"{self.get_tipo_display()} de {self.cantidad} - {self.producto.nombre}"
+        return f'{self.get_tipo_display()} de {self.cantidad} - {self.producto.nombre}'
+
+
+class Venta(models.Model):
+    METODO_EFECTIVO = 'EFECTIVO'
+    METODO_TARJETA = 'TARJETA'
+    METODO_YAPE = 'YAPE'
+    METODO_PLIN = 'PLIN'
+    METODO_TRANSFERENCIA = 'TRANSFERENCIA'
+    METODOS_PAGO = [
+        (METODO_EFECTIVO, 'Efectivo'),
+        (METODO_TARJETA, 'Tarjeta'),
+        (METODO_YAPE, 'Yape'),
+        (METODO_PLIN, 'Plin'),
+        (METODO_TRANSFERENCIA, 'Transferencia'),
+    ]
+
+    # OneToOneField: un pedido puede convertirse como máximo en una venta.
+    pedido = models.OneToOneField(
+        Pedido,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='venta',
+    )
+    cliente = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='ventas_como_cliente',
+    )
+    vendedor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='ventas_realizadas',
+    )
+    fecha = models.DateTimeField(auto_now_add=True)
+    metodo_pago = models.CharField(max_length=15, choices=METODOS_PAGO, default=METODO_EFECTIVO)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    monto_pagado = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    vuelto = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    notas = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['-fecha']
+
+    def __str__(self):
+        return f'Venta #{self.id} - S/ {self.total}'
+
+    @property
+    def cliente_nombre(self):
+        return (self.cliente.get_full_name() or self.cliente.username) if self.cliente else 'Cliente general'
+
+
+class DetalleVenta(models.Model):
+    venta = models.ForeignKey(Venta, on_delete=models.CASCADE, related_name='detalles')
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name='detalles_venta')
+    cantidad = models.PositiveIntegerField(default=1)
+    precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f'{self.cantidad} x {self.producto.nombre}'
+
+    @property
+    def subtotal(self):
+        return self.cantidad * self.precio_unitario

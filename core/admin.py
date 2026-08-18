@@ -1,14 +1,31 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+
 from .models import (
-    Perfil, Categoria, Producto, Pedido, DetallePedido,
-    Proveedor, OrdenCompra, DetalleOrdenCompra, MovimientoInventario,
+    Categoria,
+    CustomUser,
+    DetalleOrdenCompra,
+    DetallePedido,
+    DetalleVenta,
+    MovimientoInventario,
+    OrdenCompra,
+    Pedido,
+    Producto,
+    Proveedor,
+    Venta,
 )
 
 
-@admin.register(Perfil)
-class PerfilAdmin(admin.ModelAdmin):
-    list_display = ('user', 'rol', 'telefono')
-    list_filter = ('rol',)
+@admin.register(CustomUser)
+class CustomUserAdmin(UserAdmin):
+    fieldsets = UserAdmin.fieldsets + (
+        ('Ferretería Lupe', {'fields': ('rol', 'telefono')}),
+    )
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        ('Ferretería Lupe', {'fields': ('rol', 'telefono', 'email')}),
+    )
+    list_display = ('username', 'email', 'rol', 'is_active', 'is_staff')
+    list_filter = ('rol', 'is_active', 'is_staff')
 
 
 @admin.register(Categoria)
@@ -34,6 +51,20 @@ class PedidoAdmin(admin.ModelAdmin):
     list_display = ('id', 'cliente', 'fecha', 'estado', 'atendido_por')
     list_filter = ('estado',)
     inlines = [DetallePedidoInline]
+
+
+class DetalleVentaInline(admin.TabularInline):
+    model = DetalleVenta
+    extra = 0
+    readonly_fields = ('producto', 'cantidad', 'precio_unitario')
+
+
+@admin.register(Venta)
+class VentaAdmin(admin.ModelAdmin):
+    list_display = ('id', 'fecha', 'cliente', 'vendedor', 'metodo_pago', 'total', 'pedido')
+    list_filter = ('metodo_pago', 'fecha')
+    search_fields = ('cliente__username', 'vendedor__username')
+    inlines = [DetalleVentaInline]
 
 
 @admin.register(Proveedor)

@@ -1,75 +1,40 @@
 {% extends 'core/base.html' %}
-{% block title %}Reportes{% endblock %}
+{% block title %}Reportes | Ferretería Lupe{% endblock %}
 {% block content %}
-<h3 class="mb-3">Reportes de ventas</h3>
-
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-bg-dark shadow-sm">
-            <div class="card-body">
-                <h6>Total vendido (histórico)</h6>
-                <h2>S/ {{ total_general }}</h2>
-            </div>
-        </div>
-    </div>
+<div class="page-heading">
+    <div><span class="eyebrow"><i class="bi bi-bar-chart-line"></i> Inteligencia de ventas</span><h2 class="page-title mt-1">Reportes</h2><p class="page-subtitle">Filtros, métricas, gráficos y exportación CSV.</p></div>
+    <a href="{% url 'exportar_ventas_csv' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}{% if metodo %}&metodo={{ metodo }}{% endif %}" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i> Exportar CSV</a>
 </div>
 
-<div class="row g-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h5>Ventas por día (últimos 30 días)</h5>
-                <canvas id="chartVentasDia"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h5>Top 5 productos más vendidos</h5>
-                <canvas id="chartTopProductos"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h5>Pedidos por estado</h5>
-                <canvas id="chartEstados"></canvas>
-            </div>
-        </div>
-    </div>
+<form method="get" class="filter-bar mb-4"><div class="row g-2 align-items-end"><div class="col-sm-6 col-md-3"><label class="form-label small fw-bold">Desde</label><input class="form-control" type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></div><div class="col-sm-6 col-md-3"><label class="form-label small fw-bold">Hasta</label><input class="form-control" type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></div><div class="col-md-3"><label class="form-label small fw-bold">Método de pago</label><select class="form-select" name="metodo"><option value="">Todos</option>{% for valor, etiqueta in metodos_pago %}<option value="{{ valor }}" {% if metodo == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div><div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Aplicar</button><a href="{% url 'reportes' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a></div></div></form>
+
+<section class="row g-3 mb-4" aria-label="Métricas de ventas">
+<div class="col-sm-6 col-xl-3"><article class="card metric-card orange shadow-sm h-100"><div class="card-body"><div class="small opacity-75">Total vendido</div><h3 class="fw-bold mb-0">S/ {{ total_general }}</h3></div></article></div>
+<div class="col-sm-6 col-xl-3"><article class="card metric-card dark shadow-sm h-100"><div class="card-body"><div class="small opacity-75">N° de ventas</div><h3 class="fw-bold mb-0">{{ cantidad_ventas }}</h3></div></article></div>
+<div class="col-sm-6 col-xl-3"><article class="card metric-card blue shadow-sm h-100"><div class="card-body"><div class="small opacity-75">Ticket promedio</div><h3 class="fw-bold mb-0">S/ {{ ticket_promedio|floatformat:2 }}</h3></div></article></div>
+<div class="col-sm-6 col-xl-3"><article class="card metric-card green shadow-sm h-100"><div class="card-body"><div class="small opacity-75">Unidades vendidas</div><h3 class="fw-bold mb-0">{{ unidades_vendidas }}</h3><small>{{ stock_bajo }} productos con stock bajo</small></div></article></div>
+</section>
+
+<div class="row g-4 mb-4">
+    <section class="col-xl-7"><div class="card shadow-sm h-100"><div class="card-header bg-white py-3"><h3 class="h6 fw-bold mb-0"><i class="bi bi-graph-up me-2 text-primary"></i>Ventas por día</h3></div><div class="card-body"><canvas id="chartVentasDia" height="120"></canvas></div></div></section>
+    <section class="col-xl-5"><div class="card shadow-sm h-100"><div class="card-header bg-white py-3"><h3 class="h6 fw-bold mb-0"><i class="bi bi-wallet2 me-2 text-primary"></i>Métodos de pago</h3></div><div class="card-body"><canvas id="chartMetodos" height="160"></canvas></div></div></section>
+    <section class="col-12"><div class="card shadow-sm"><div class="card-header bg-white py-3"><h3 class="h6 fw-bold mb-0"><i class="bi bi-trophy me-2 text-primary"></i>Productos más vendidos</h3></div><div class="card-body"><canvas id="chartTopProductos" height="90"></canvas></div></div></section>
 </div>
 
+<section aria-labelledby="tablaVentasReporte">
+<div class="card table-card shadow-sm"><div class="card-header bg-white py-3 d-flex justify-content-between"><h3 id="tablaVentasReporte" class="h6 fw-bold mb-0"><i class="bi bi-table me-2 text-primary"></i>Últimas ventas del filtro</h3><a href="{% url 'ventas' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}{% if metodo %}&metodo={{ metodo }}{% endif %}" class="btn btn-sm btn-outline-primary">Ver historial</a></div><div class="table-responsive"><table class="table table-hover"><thead class="table-dark"><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Pago</th><th>Vendedor</th><th>Total</th></tr></thead><tbody>{% for venta in ventas_tabla %}<tr><td><a href="{% url 'detalle_venta' venta.id %}" class="fw-bold text-decoration-none">#{{ venta.id }}</a></td><td>{{ venta.fecha|date:'d/m/Y H:i' }}</td><td>{{ venta.cliente_nombre }}</td><td>{{ venta.get_metodo_pago_display }}</td><td>{{ venta.vendedor.username|default:'-' }}</td><td class="fw-bold text-primary">S/ {{ venta.total }}</td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No hay ventas en el periodo seleccionado.</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
 {% endblock %}
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
+const orange = '#e8590c', graphite = '#20242a', green = '#198754', blue = '#1b6ec2';
 const ventasPorDia = {{ ventas_por_dia|safe }};
-new Chart(document.getElementById('chartVentasDia'), {
-    type: 'line',
-    data: {
-        labels: ventasPorDia.map(v => v.fecha),
-        datasets: [{ label: 'Ventas (S/)', data: ventasPorDia.map(v => v.total), borderColor: '#212529', tension: 0.3 }]
-    }
-});
-
+new Chart(document.getElementById('chartVentasDia'), {type:'line',data:{labels:ventasPorDia.map(v=>v.dia),datasets:[{label:'Ventas (S/)',data:ventasPorDia.map(v=>v.total),borderColor:orange,backgroundColor:'rgba(232,89,12,.12)',fill:true,tension:.32,pointRadius:3}]},options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});
 const topProductos = {{ top_productos|safe }};
-new Chart(document.getElementById('chartTopProductos'), {
-    type: 'bar',
-    data: {
-        labels: topProductos.map(p => p.producto__nombre),
-        datasets: [{ label: 'Unidades vendidas', data: topProductos.map(p => p.cantidad_vendida), backgroundColor: '#495057' }]
-    }
-});
-
-const estados = {{ pedidos_por_estado|safe }};
-new Chart(document.getElementById('chartEstados'), {
-    type: 'doughnut',
-    data: {
-        labels: estados.map(e => e.estado),
-        datasets: [{ data: estados.map(e => e.total), backgroundColor: ['#212529','#6c757d','#adb5bd','#dee2e6'] }]
-    }
-});
+new Chart(document.getElementById('chartTopProductos'), {type:'bar',data:{labels:topProductos.map(p=>p.producto__nombre),datasets:[{label:'Unidades',data:topProductos.map(p=>p.cantidad_vendida),backgroundColor:orange,borderRadius:8}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+const metodos = {{ ventas_por_metodo|safe }};
+const labelMetodo = m => ({EFECTIVO:'Efectivo',TARJETA:'Tarjeta',YAPE:'Yape',PLIN:'Plin',TRANSFERENCIA:'Transferencia'})[m] || m;
+new Chart(document.getElementById('chartMetodos'), {type:'doughnut',data:{labels:metodos.map(m=>labelMetodo(m.metodo_pago)),datasets:[{data:metodos.map(m=>m.total),backgroundColor:[orange,graphite,green,blue,'#6f42c1'],borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
 </script>
 {% endblock %}

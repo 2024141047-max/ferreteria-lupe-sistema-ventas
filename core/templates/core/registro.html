@@ -1,19 +1,20 @@
 {% extends 'core/base.html' %}
-{% block title %}Crear cuenta{% endblock %}
+{% block title %}Crear cuenta | Ferretería Lupe{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h4 class="card-title mb-3 text-center">Crear cuenta</h4>
-                <form method="post">
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    <button type="submit" class="btn btn-dark w-100">Registrarme</button>
-                </form>
-                <p class="text-center mt-3 mb-0">¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a></p>
-            </div>
-        </div>
-    </div>
+<div class="auth-layout card shadow-sm overflow-hidden"><div class="row g-0">
+<section class="col-lg-5 auth-panel d-flex flex-column justify-content-between"><div><span class="brand-mark mb-4"><i class="bi bi-tools"></i></span><h1 class="display-6 fw-bold">Haz tus pedidos en línea</h1><p class="text-white-50">El registro crea un CustomUser con rol Cliente usando <code class="text-warning">create_user()</code>.</p></div><div class="small text-white-50"><i class="bi bi-shield-check text-warning me-2"></i>Sin Django Forms: request.POST directo.</div></section>
+<section class="col-lg-7"><div class="p-4 p-md-5"><div class="mb-4"><span class="auth-icon mb-3"><i class="bi bi-person-plus"></i></span><h2 class="h3 fw-bold">Crear cuenta</h2><p class="text-muted">Registro para clientes de Ferretería Lupe.</p></div>
+<form method="post" class="app-form" data-lock-submit>{% csrf_token %}
+<div class="row g-3">
+<div class="col-md-6"><label class="form-label fw-bold">Usuario</label><input class="form-control" name="username" value="{{ valores.username|default:'' }}" required></div>
+<div class="col-md-6"><label class="form-label fw-bold">Teléfono</label><input class="form-control" name="telefono" value="{{ valores.telefono|default:'' }}"></div>
+<div class="col-md-6"><label class="form-label fw-bold">Nombres</label><input class="form-control" name="first_name" value="{{ valores.first_name|default:'' }}"></div>
+<div class="col-md-6"><label class="form-label fw-bold">Apellidos</label><input class="form-control" name="last_name" value="{{ valores.last_name|default:'' }}"></div>
+<div class="col-12"><label class="form-label fw-bold">Correo</label><input class="form-control" type="email" name="email" value="{{ valores.email|default:'' }}"></div>
+<div class="col-md-6"><label class="form-label fw-bold">Contraseña</label><input class="form-control" type="password" name="password1" required></div>
+<div class="col-md-6"><label class="form-label fw-bold">Repetir contraseña</label><input class="form-control" type="password" name="password2" required></div>
 </div>
+<button type="submit" class="btn btn-primary btn-lg w-100 mt-4"><i class="bi bi-person-check me-1"></i> Registrarme</button></form>
+<p class="text-center text-muted mt-4 mb-0">¿Ya tienes cuenta? <a href="{% url 'login' %}" class="fw-bold text-primary">Iniciar sesión</a></p></div></section>
+</div></div>
 {% endblock %}

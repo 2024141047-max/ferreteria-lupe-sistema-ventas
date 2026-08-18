@@ -1,43 +1,48 @@
 {% extends 'core/base.html' %}
 {% block title %}Órdenes de compra{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3>Órdenes de compra</h3>
-    <a href="{% url 'crear_orden_compra' %}" class="btn btn-dark"><i class="bi bi-plus-lg"></i> Nueva orden de compra</a>
+<div class="page-heading">
+    <h3 class="page-title"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Órdenes de compra</h3>
+    <a href="{% url 'crear_orden_compra' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Nueva orden de compra</a>
 </div>
-
-<form method="get" class="row g-2 mb-3">
-    <div class="col-auto">
-        <select name="estado" class="form-select" onchange="this.form.submit()">
-            <option value="">Todos los estados</option>
-            {% for valor, etiqueta in estados %}
-            <option value="{{ valor }}" {% if valor == request.GET.estado %}selected{% endif %}>{{ etiqueta }}</option>
-            {% endfor %}
-        </select>
+<div class="filter-bar">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-auto"><span class="small fw-semibold text-muted"><i class="bi bi-funnel me-1"></i>Filtrar:</span></div>
+        <div class="col-sm-5 col-md-4 col-lg-3">
+            <select name="estado" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Todos los estados</option>
+                {% for valor, etiqueta in estados %}
+                <option value="{{ valor }}" {% if valor == request.GET.estado %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+<div class="card table-card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>#</th><th>Proveedor</th><th>Fecha</th><th>Estado</th><th>Total</th><th class="text-end">Acción</th></tr>
+            </thead>
+            <tbody>
+                {% for orden in ordenes %}
+                <tr>
+                    <td class="fw-bold">#{{ orden.id }}</td>
+                    <td>{{ orden.proveedor.nombre }}</td>
+                    <td>{{ orden.fecha|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        {% if orden.estado == 'PENDIENTE' %}<span class="badge bg-warning text-dark">Pendiente</span>
+                        {% elif orden.estado == 'RECIBIDA' %}<span class="badge bg-success">Recibida</span>
+                        {% else %}<span class="badge bg-secondary">Cancelada</span>{% endif %}
+                    </td>
+                    <td class="fw-semibold text-primary">S/ {{ orden.total }}</td>
+                    <td class="text-end"><a href="{% url 'detalle_orden_compra' orden.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i> Ver</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No hay órdenes de compra registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
-</form>
-
-<table class="table bg-white shadow-sm align-middle">
-    <thead>
-        <tr><th>#</th><th>Proveedor</th><th>Fecha</th><th>Estado</th><th>Total</th><th></th></tr>
-    </thead>
-    <tbody>
-        {% for orden in ordenes %}
-        <tr>
-            <td>{{ orden.id }}</td>
-            <td>{{ orden.proveedor.nombre }}</td>
-            <td>{{ orden.fecha|date:"d/m/Y H:i" }}</td>
-            <td>
-                {% if orden.estado == 'PENDIENTE' %}<span class="badge bg-warning text-dark">Pendiente</span>
-                {% elif orden.estado == 'RECIBIDA' %}<span class="badge bg-success">Recibida</span>
-                {% else %}<span class="badge bg-secondary">Cancelada</span>{% endif %}
-            </td>
-            <td>S/ {{ orden.total }}</td>
-            <td><a href="{% url 'detalle_orden_compra' orden.id %}" class="btn btn-sm btn-outline-dark">Ver</a></td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6" class="text-center text-muted">No hay órdenes de compra registradas.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+</div>
 {% endblock %}

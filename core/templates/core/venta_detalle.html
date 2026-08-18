@@ -1,0 +1,33 @@
+{% extends 'core/base.html' %}
+{% block title %}Venta #{{ venta.id }}{% endblock %}
+{% block content %}
+<div class="page-heading no-print">
+    <div><span class="eyebrow"><i class="bi bi-receipt"></i> Comprobante</span><h2 class="page-title mt-1">Venta #{{ venta.id }}</h2></div>
+    <div class="actions d-flex gap-2"><a href="{% url 'ventas' %}" class="btn btn-outline-primary"><i class="bi bi-arrow-left me-1"></i> Ventas</a><button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-1"></i> Imprimir</button></div>
+</div>
+
+<article class="receipt">
+    <div class="card shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <header class="receipt-brand d-flex justify-content-between align-items-start gap-3 pb-4 mb-4">
+                <div><div class="d-flex align-items-center gap-2 mb-2"><span class="brand-mark"><i class="bi bi-tools"></i></span><h1 class="h4 fw-bold mb-0">Ferretería Lupe</h1></div><div class="text-muted small">Sistema de ventas · Huancavelica, Perú</div></div>
+                <div class="text-end"><div class="eyebrow">Venta</div><div class="display-6 fw-bold">#{{ venta.id }}</div><small class="text-muted">{{ venta.fecha|date:'d/m/Y H:i' }}</small></div>
+            </header>
+            <section class="row g-3 mb-4">
+                <div class="col-sm-4"><small class="text-muted d-block">Cliente</small><strong>{{ venta.cliente_nombre }}</strong></div>
+                <div class="col-sm-4"><small class="text-muted d-block">Vendedor</small><strong>{{ venta.vendedor.username|default:'-' }}</strong></div>
+                <div class="col-sm-4"><small class="text-muted d-block">Método de pago</small><strong>{{ venta.get_metodo_pago_display }}</strong></div>
+            </section>
+            <section class="table-responsive mb-4">
+                <table class="table align-middle"><thead class="table-dark"><tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">P. unit.</th><th class="text-end">Subtotal</th></tr></thead><tbody>
+                {% for d in venta.detalles.all %}<tr><td class="fw-bold">{{ d.producto.nombre }}</td><td class="text-center">{{ d.cantidad }}</td><td class="text-end">S/ {{ d.precio_unitario }}</td><td class="text-end fw-bold">S/ {{ d.subtotal }}</td></tr>{% endfor %}
+                </tbody></table>
+            </section>
+            <section class="row justify-content-end"><div class="col-sm-6 col-md-5"><div class="d-flex justify-content-between py-2 border-bottom"><span>Total</span><span class="receipt-total">S/ {{ venta.total }}</span></div><div class="d-flex justify-content-between py-2"><span>Recibido</span><strong>S/ {{ venta.monto_pagado }}</strong></div><div class="d-flex justify-content-between py-2"><span>Vuelto</span><strong>S/ {{ venta.vuelto }}</strong></div></div></section>
+            {% if venta.notas %}<div class="alert alert-light border mt-4"><strong>Nota:</strong> {{ venta.notas }}</div>{% endif %}
+            {% if venta.pedido_id %}<div class="small text-muted mt-4"><i class="bi bi-link-45deg me-1"></i>Venta generada desde el pedido web #{{ venta.pedido_id }}.</div>{% endif %}
+            <footer class="text-center text-muted small mt-5 pt-3 border-top">Gracias por su compra · Ferretería Lupe</footer>
+        </div>
+    </div>
+</article>
+{% endblock %}

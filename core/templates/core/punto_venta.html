@@ -1,0 +1,204 @@
+{% extends 'core/base.html' %}
+{% block title %}Caja / POS | Ferretería Lupe{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <span class="eyebrow"><i class="bi bi-cash-register"></i> Punto de venta</span>
+        <h2 class="page-title mt-1">Caja rápida</h2>
+        <p class="page-subtitle">Busca productos, arma la venta, cobra y descuenta el stock automáticamente.</p>
+    </div>
+    <a href="{% url 'ventas' %}" class="btn btn-outline-primary"><i class="bi bi-clock-history me-1"></i> Historial</a>
+</div>
+
+<div class="pos-layout">
+    <section class="card shadow-sm p-3" aria-labelledby="posProductosTitulo">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+            <div><h3 id="posProductosTitulo" class="h5 fw-bold mb-1">Productos</h3><small class="text-muted"><span id="posProductCount">{{ productos|length }}</span> visibles</small></div>
+            <div class="input-group" style="max-width:420px;"><span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span><input id="posSearch" class="form-control" type="search" placeholder="Buscar por nombre o categoría"></div>
+        </div>
+        <div id="posProducts" class="pos-products row g-2">
+            {% for producto in productos %}
+            <article class="col-md-6 pos-product" data-search="{{ producto.nombre }} {{ producto.categoria.nombre|default:'' }}" data-id="{{ producto.id }}" data-name="{{ producto.nombre|escapejs }}" data-price="{{ producto.precio }}" data-stock="{{ producto.stock }}" data-image="{% if producto.imagen %}{{ producto.imagen.url }}{% endif %}">
+                <button type="button" class="card pos-card w-100 text-start h-100 p-2 border add-pos-product">
+                    <div class="d-flex gap-3 align-items-center">
+                        {% if producto.imagen %}<img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">{% else %}<div class="d-grid place-items-center bg-body-tertiary rounded" style="width:72px;height:72px;"><i class="bi bi-tools fs-3"></i></div>{% endif %}
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="small text-primary fw-bold text-uppercase">{{ producto.categoria|default:'General' }}</div>
+                            <div class="fw-bold text-truncate">{{ producto.nombre }}</div>
+                            <div class="d-flex justify-content-between mt-1"><span class="price">S/ {{ producto.precio }}</span><span class="badge bg-success-subtle text-success border">Stock {{ producto.stock }}</span></div>
+                        </div>
+                    </div>
+                </button>
+            </article>
+            {% empty %}
+            <div class="empty-state">No hay productos con stock disponible.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <aside class="card shadow-sm pos-cart" aria-labelledby="posCarritoTitulo">
+        <form id="posForm" method="post" data-lock-submit>
+            {% csrf_token %}
+            <input type="hidden" name="carrito_json" id="carritoJson">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h3 id="posCarritoTitulo" class="h5 fw-bold mb-0"><i class="bi bi-cart-check me-2 text-primary"></i>Venta actual</h3>
+                <button id="clearSale" type="button" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3"></i></button>
+            </div>
+            <div class="card-body">
+                <div id="posCartItems" class="pos-cart-items mb-3"></div>
+                <div id="posCartEmpty" class="text-center text-muted py-4"><i class="bi bi-cart-plus fs-2 d-block mb-2"></i>Agrega productos desde la lista.</div>
+
+                <div class="border-top pt-3">
+                    <div class="d-flex justify-content-between align-items-end mb-3"><span class="fw-bold">TOTAL</span><span id="posTotal" class="pos-total">S/ 0.00</span></div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Cliente</label>
+                        <select class="form-select" name="cliente">
+                            <option value="">Cliente general / mostrador</option>
+                            {% for cliente in clientes %}<option value="{{ cliente.id }}">{{ cliente.get_full_name|default:cliente.username }} ({{ cliente.username }})</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Pago</label>
+                            <select id="metodoPago" class="form-select" name="metodo_pago">
+                                <option value="EFECTIVO">Efectivo</option><option value="TARJETA">Tarjeta</option><option value="YAPE">Yape</option><option value="PLIN">Plin</option><option value="TRANSFERENCIA">Transferencia</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Recibido</label>
+                            <input id="montoPagado" class="form-control" type="number" name="monto_pagado" min="0" step="0.01" value="0">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-body-tertiary my-3"><span class="text-muted">Vuelto</span><strong id="posChange" class="text-success">S/ 0.00</strong></div>
+                    <div class="mb-3"><label class="form-label fw-bold">Notas</label><input class="form-control" type="text" name="notas" maxlength="255" placeholder="Opcional"></div>
+                    <button id="processSale" class="btn btn-primary btn-lg w-100" type="submit" disabled><i class="bi bi-check2-circle me-1"></i> Procesar venta</button>
+                </div>
+            </div>
+        </form>
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const cart = new Map();
+    const productsWrap = document.getElementById('posProducts');
+    const search = document.getElementById('posSearch');
+    const count = document.getElementById('posProductCount');
+    const cartWrap = document.getElementById('posCartItems');
+    const empty = document.getElementById('posCartEmpty');
+    const totalEl = document.getElementById('posTotal');
+    const changeEl = document.getElementById('posChange');
+    const paidEl = document.getElementById('montoPagado');
+    const methodEl = document.getElementById('metodoPago');
+    const jsonEl = document.getElementById('carritoJson');
+    const submit = document.getElementById('processSale');
+    const form = document.getElementById('posForm');
+
+    const money = n => `S/ ${Number(n).toFixed(2)}`;
+    const total = () => [...cart.values()].reduce((s, item) => s + item.price * item.qty, 0);
+
+    const render = () => {
+        cartWrap.innerHTML = '';
+        [...cart.values()].forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'border rounded p-2 mb-2';
+            row.innerHTML = `
+                <div class="d-flex justify-content-between gap-2 mb-2">
+                    <div class="fw-bold small flex-grow-1">${item.name}</div>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0 remove-item" data-id="${item.id}" aria-label="Quitar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="quantity-stepper">
+                        <button type="button" class="pos-minus" data-id="${item.id}">−</button>
+                        <input value="${item.qty}" readonly>
+                        <button type="button" class="pos-plus" data-id="${item.id}">+</button>
+                    </div>
+                    <div class="text-end"><div class="small text-muted">${money(item.price)} c/u</div><strong>${money(item.price * item.qty)}</strong></div>
+                </div>`;
+            cartWrap.appendChild(row);
+        });
+        const t = total();
+        totalEl.textContent = money(t);
+        empty.classList.toggle('d-none', cart.size > 0);
+        submit.disabled = cart.size === 0;
+        jsonEl.value = JSON.stringify([...cart.values()].map(i => ({ id: i.id, cantidad: i.qty })));
+        syncPayment();
+    };
+
+    const add = productNode => {
+        const id = Number(productNode.dataset.id);
+        const stock = Number(productNode.dataset.stock);
+        const existing = cart.get(id);
+        if (existing) {
+            if (existing.qty >= stock) return alert(`Stock máximo disponible: ${stock}`);
+            existing.qty++;
+        } else {
+            cart.set(id, { id, name: productNode.dataset.name, price: Number(productNode.dataset.price), stock, qty: 1 });
+        }
+        render();
+    };
+
+    productsWrap.addEventListener('click', e => {
+        const btn = e.target.closest('.add-pos-product');
+        if (!btn) return;
+        add(btn.closest('.pos-product'));
+    });
+
+    cartWrap.addEventListener('click', e => {
+        const remove = e.target.closest('.remove-item');
+        const minus = e.target.closest('.pos-minus');
+        const plus = e.target.closest('.pos-plus');
+        const action = remove || minus || plus;
+        if (!action) return;
+        const id = Number(action.dataset.id);
+        const item = cart.get(id);
+        if (!item) return;
+        if (remove) cart.delete(id);
+        if (minus) item.qty <= 1 ? cart.delete(id) : item.qty--;
+        if (plus) item.qty < item.stock ? item.qty++ : alert(`Stock máximo disponible: ${item.stock}`);
+        render();
+    });
+
+    document.getElementById('clearSale').addEventListener('click', () => {
+        if (cart.size && confirm('¿Vaciar la venta actual?')) { cart.clear(); render(); }
+    });
+
+    const syncPayment = () => {
+        const t = total();
+        const cash = methodEl.value === 'EFECTIVO';
+        paidEl.disabled = !cash;
+        if (!cash) paidEl.value = t.toFixed(2);
+        const paid = Number(paidEl.value || 0);
+        changeEl.textContent = money(Math.max(0, paid - t));
+        changeEl.classList.toggle('text-danger', cash && paid < t);
+        changeEl.classList.toggle('text-success', !cash || paid >= t);
+    };
+    paidEl.addEventListener('input', syncPayment);
+    methodEl.addEventListener('change', syncPayment);
+
+    search.addEventListener('input', () => {
+        const term = search.value.trim().toLocaleLowerCase('es');
+        let visible = 0;
+        productsWrap.querySelectorAll('.pos-product').forEach(node => {
+            const show = !term || node.dataset.search.toLocaleLowerCase('es').includes(term);
+            node.classList.toggle('d-none', !show);
+            if (show) visible++;
+        });
+        count.textContent = visible;
+    });
+
+    form.addEventListener('submit', e => {
+        const t = total();
+        const paid = Number(paidEl.value || 0);
+        if (!cart.size) { e.preventDefault(); return alert('Agrega productos a la venta.'); }
+        if (methodEl.value === 'EFECTIVO' && paid < t) { e.preventDefault(); return alert('El monto recibido es menor que el total.'); }
+        jsonEl.value = JSON.stringify([...cart.values()].map(i => ({ id: i.id, cantidad: i.qty })));
+    });
+
+    render();
+})();
+</script>
+{% endblock %}

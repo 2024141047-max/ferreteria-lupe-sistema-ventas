@@ -2,7 +2,11 @@ from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from django.forms import inlineformset_factory
-from .models import Producto, Categoria, Proveedor, OrdenCompra, DetalleOrdenCompra, MovimientoInventario
+
+from .models import (
+    Producto, Categoria, Proveedor, OrdenCompra, DetalleOrdenCompra,
+    MovimientoInventario, Perfil,
+)
 
 
 class RegistroForm(UserCreationForm):
@@ -26,6 +30,58 @@ class CategoriaForm(forms.ModelForm):
     class Meta:
         model = Categoria
         fields = ['nombre', 'descripcion']
+
+
+# ---------- Gestión de usuarios (Sprint 3 adaptado a Ferretería Lupe) ----------
+
+class UsuarioAdminCreateForm(UserCreationForm):
+    email = forms.EmailField(required=True)
+    first_name = forms.CharField(label='Nombres', required=False)
+    last_name = forms.CharField(label='Apellidos', required=False)
+    rol = forms.ChoiceField(choices=Perfil.ROLES)
+    telefono = forms.CharField(required=False)
+
+    class Meta:
+        model = User
+        fields = [
+            'username', 'first_name', 'last_name', 'email',
+            'rol', 'telefono', 'password1', 'password2',
+        ]
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit:
+            perfil, _ = Perfil.objects.get_or_create(user=user)
+            perfil.rol = self.cleaned_data['rol']
+            perfil.telefono = self.cleaned_data.get('telefono', '')
+            perfil.save()
+        return user
+
+
+class UsuarioAdminEditForm(forms.ModelForm):
+    rol = forms.ChoiceField(choices=Perfil.ROLES)
+    telefono = forms.CharField(required=False)
+
+    class Meta:
+        model = User
+        fields = ['first_name', 'last_name', 'email', 'is_active']
+        labels = {'is_active': 'Usuario activo'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            perfil, _ = Perfil.objects.get_or_create(user=self.instance)
+            self.fields['rol'].initial = perfil.rol
+            self.fields['telefono'].initial = perfil.telefono
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit:
+            perfil, _ = Perfil.objects.get_or_create(user=user)
+            perfil.rol = self.cleaned_data['rol']
+            perfil.telefono = self.cleaned_data.get('telefono', '')
+            perfil.save()
+        return user
 
 
 # ---------- Inventario ----------

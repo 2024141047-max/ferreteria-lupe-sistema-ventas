@@ -1,27 +1,8 @@
 {% extends 'core/base.html' %}
-{% block title %}Mis pedidos{% endblock %}
+{% block title %}Mis pedidos | Ferretería Lupe{% endblock %}
 {% block content %}
-<h3 class="mb-3">Mis pedidos</h3>
-<table class="table bg-white shadow-sm">
-    <thead><tr><th>#</th><th>Fecha</th><th>Estado</th><th>Total</th><th>Detalle</th></tr></thead>
-    <tbody>
-        {% for pedido in pedidos %}
-        <tr>
-            <td>{{ pedido.id }}</td>
-            <td>{{ pedido.fecha|date:"d/m/Y H:i" }}</td>
-            <td><span class="badge bg-info text-dark">{{ pedido.get_estado_display }}</span></td>
-            <td>S/ {{ pedido.total }}</td>
-            <td>
-                <ul class="list-unstyled mb-0 small">
-                {% for d in pedido.detalles.all %}
-                    <li>{{ d.cantidad }} x {{ d.producto.nombre }}</li>
-                {% endfor %}
-                </ul>
-            </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="text-muted">Aún no tienes pedidos.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="page-heading"><div><span class="eyebrow"><i class="bi bi-bag-check"></i> Mi cuenta</span><h2 class="page-title mt-1">Mis pedidos</h2><p class="page-subtitle">Sigue el estado de tus compras.</p></div><a href="{% url 'catalogo' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Nuevo pedido</a></div>
+<div class="row g-3">
+{% for pedido in pedidos %}<article class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body p-4"><div class="d-flex justify-content-between gap-2 mb-3"><div><div class="eyebrow">Pedido #{{ pedido.id }}</div><div class="small text-muted mt-1">{{ pedido.fecha|date:'d/m/Y H:i' }}</div></div><div>{% if pedido.estado == 'PENDIENTE' %}<span class="badge bg-warning text-dark">Pendiente</span>{% elif pedido.estado == 'EN_PROCESO' %}<span class="badge bg-primary">En proceso</span>{% elif pedido.estado == 'COMPLETADO' %}<span class="badge bg-success">Completado</span>{% else %}<span class="badge bg-secondary">Cancelado</span>{% endif %}</div></div><ul class="list-group list-group-flush mb-3">{% for d in pedido.detalles.all %}<li class="list-group-item bg-transparent px-0 d-flex justify-content-between"><span>{{ d.cantidad }} × {{ d.producto.nombre }}</span><strong>S/ {{ d.subtotal }}</strong></li>{% endfor %}</ul><div class="d-flex justify-content-between align-items-center border-top pt-3"><span class="fw-bold">Total</span><span class="price">S/ {{ pedido.total }}</span></div>{% if pedido.venta %}<a href="{% url 'detalle_venta' pedido.venta.id %}" class="btn btn-outline-success w-100 mt-3"><i class="bi bi-receipt me-1"></i> Ver comprobante de venta</a>{% endif %}</div></div></article>{% empty %}<div class="col-12"><div class="empty-state"><i class="bi bi-bag-x d-block mb-2"></i><h3 class="h5">Aún no tienes pedidos</h3><p>Explora el catálogo para comenzar.</p><a href="{% url 'catalogo' %}" class="btn btn-primary">Ver catálogo</a></div></div>{% endfor %}
+</div>
 {% endblock %}

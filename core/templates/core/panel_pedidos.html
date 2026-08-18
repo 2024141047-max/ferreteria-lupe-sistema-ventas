@@ -1,38 +1,13 @@
 {% extends 'core/base.html' %}
-{% block title %}Panel de pedidos{% endblock %}
+{% block title %}Pedidos web | Ferretería Lupe{% endblock %}
 {% block content %}
-<h3 class="mb-3">Panel de pedidos</h3>
-<div class="mb-3">
-    <a href="{% url 'panel_pedidos' %}" class="btn btn-sm btn-outline-dark">Todos</a>
-    {% for valor, etiqueta in estados %}
-    <a href="?estado={{ valor }}" class="btn btn-sm btn-outline-dark">{{ etiqueta }}</a>
-    {% endfor %}
-</div>
-<table class="table bg-white shadow-sm">
-    <thead><tr><th>#</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Actualizar</th></tr></thead>
-    <tbody>
-        {% for pedido in pedidos %}
-        <tr>
-            <td>{{ pedido.id }}</td>
-            <td>{{ pedido.cliente.username }}</td>
-            <td>{{ pedido.fecha|date:"d/m/Y H:i" }}</td>
-            <td>S/ {{ pedido.total }}</td>
-            <td><span class="badge bg-info text-dark">{{ pedido.get_estado_display }}</span></td>
-            <td>
-                <form method="post" action="{% url 'actualizar_estado_pedido' pedido.id %}" class="d-flex gap-2">
-                    {% csrf_token %}
-                    <select name="estado" class="form-select form-select-sm">
-                        {% for valor, etiqueta in pedido.ESTADOS %}
-                        <option value="{{ valor }}" {% if pedido.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
-                        {% endfor %}
-                    </select>
-                    <button class="btn btn-sm btn-dark">Guardar</button>
-                </form>
-            </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6" class="text-muted">No hay pedidos.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="page-heading"><div><span class="eyebrow"><i class="bi bi-bag-check"></i> Pedidos web</span><h2 class="page-title mt-1">Pedidos por atender</h2><p class="page-subtitle">Revisa el pedido y procesa el pago para convertirlo en una venta.</p></div><a href="{% url 'punto_venta' %}" class="btn btn-primary"><i class="bi bi-cash-register me-1"></i> Venta directa</a></div>
+<div class="filter-bar d-flex flex-wrap gap-2"><a href="{% url 'panel_pedidos' %}" class="btn btn-sm btn-outline-primary filter-chip">Todos</a>{% for valor, etiqueta in estados %}<a href="?estado={{ valor }}" class="btn btn-sm btn-outline-primary filter-chip">{{ etiqueta }}</a>{% endfor %}</div>
+<div class="card table-card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle"><thead class="table-dark"><tr><th>#</th><th>Cliente</th><th>Fecha</th><th>Productos</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+{% for pedido in pedidos %}<tr><td class="fw-bold">#{{ pedido.id }}</td><td>{{ pedido.cliente.username }}</td><td>{{ pedido.fecha|date:'d/m/Y H:i' }}</td><td><button class="btn btn-sm btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#pedido{{ pedido.id }}">{{ pedido.detalles.count }} ítems <i class="bi bi-chevron-down"></i></button><div class="collapse small mt-2" id="pedido{{ pedido.id }}"><ul class="list-unstyled mb-0">{% for d in pedido.detalles.all %}<li>• {{ d.cantidad }} × {{ d.producto.nombre }}</li>{% endfor %}</ul></div></td><td class="fw-bold text-primary">S/ {{ pedido.total }}</td><td>{% if pedido.estado == 'PENDIENTE' %}<span class="badge bg-warning text-dark">Pendiente</span>{% elif pedido.estado == 'EN_PROCESO' %}<span class="badge bg-primary">En proceso</span>{% elif pedido.estado == 'COMPLETADO' %}<span class="badge bg-success">Completado</span>{% else %}<span class="badge bg-secondary">Cancelado</span>{% endif %}</td><td style="min-width:280px;">
+<div class="d-flex gap-2 flex-wrap">
+{% if pedido.estado != 'CANCELADO' and pedido.estado != 'COMPLETADO' %}<a href="{% url 'procesar_venta_pedido' pedido.id %}" class="btn btn-sm btn-primary"><i class="bi bi-credit-card me-1"></i>Cobrar</a>{% endif %}
+{% if pedido.estado == 'COMPLETADO' %}{% if pedido.venta %}<a href="{% url 'detalle_venta' pedido.venta.id %}" class="btn btn-sm btn-outline-success"><i class="bi bi-receipt me-1"></i>Venta #{{ pedido.venta.id }}</a>{% endif %}{% else %}<form method="post" action="{% url 'actualizar_estado_pedido' pedido.id %}" class="d-flex gap-1">{% csrf_token %}<select name="estado" class="form-select form-select-sm"><option value="PENDIENTE" {% if pedido.estado == 'PENDIENTE' %}selected{% endif %}>Pendiente</option><option value="EN_PROCESO" {% if pedido.estado == 'EN_PROCESO' %}selected{% endif %}>En proceso</option><option value="CANCELADO">Cancelar</option></select><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-check"></i></button></form>{% endif %}
+</div></td></tr>{% empty %}<tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No hay pedidos.</td></tr>{% endfor %}
+</tbody></table></div></div>
 {% endblock %}
